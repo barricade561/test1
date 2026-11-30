@@ -31,6 +31,21 @@ pub fn calculate_risk(results: &BTreeMap<String, Value>) -> Value {
     } else {
         0
     };
+    for item in &mut evidence {
+        let w = item["weight"].as_f64().unwrap_or(0.0);
+        let normalized = w / active_weight;
+        let provider = item["provider"].as_str().unwrap_or("");
+        let raw = results[provider]["score"]
+            .as_f64()
+            .unwrap_or(0.0)
+            .clamp(0.0, 100.0);
+        item["contribution"] = json!((raw * normalized * 100.0).round() / 100.0);
+        let others = active_weight - w;
+        if others > 0.00001 {
+            let delta = weighted_sum / active_weight - (weighted_sum - raw * w) / others;
+            item["impact"] = json!((delta * 100.0).round() / 100.0);
+        }
+    }
     let level = match final_score {
         75..=100 => "critical",
         50..=74 => "high",
@@ -80,5 +95,8 @@ mod tests {
         let risk = calculate_risk(&results);
         assert_eq!(risk["score"], 50);
         assert_eq!(risk["provider_count"], 2);
+        assert_eq!(risk["evidence"][0]["contribution"], 50.0);
+        assert_eq!(risk["evidence"][0]["impact"], 50.0);
+        assert_eq!(risk["evidence"][1]["impact"], -50.0);
     }
 }

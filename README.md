@@ -82,6 +82,8 @@ Windows için Rust ile yazılmış pasif IP istihbaratı uygulaması. Koyu Konso
 - İsteğe bağlı AbuseIPDB, VirusTotal, Shodan ve GreyNoise kaynakları
 - Yalnızca başarılı kaynak kanıtlarını kullanan ağırlıklı risk puanı
 - JSON ve düzleştirilmiş CSV raporları
+- **Toplu IP inceleme** ile UTF-8 CSV veya yapıştırılan listeden tekil IPv4/IPv6 adreslerini inceleme. Başarılı yanıtlar oturumda 15 dakika saklanır. Sağlayıcı kullanımında istek sayısı, önbellek ve HTTP 429 bekleme süresi görülebilir.
+- **Kaynak kanıtları** bölümünde sorgu zamanı, kaynak durumu ve her sağlayıcının risk puanına katkısı. Network Watch, güncel `ipintel.exe` ile aynı alanları kendi IP raporunda gösterir.
 - Ağ istekleri sürerken yanıt veren koyu masaüstü arayüzü
 
 Program tek IP hakkında pasif bilgi sorgular; ağdaki cihazları taramaz. Konum verisi yaklaşık değerdir, fiziksel cihaz adresi değildir.

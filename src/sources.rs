@@ -20,6 +20,24 @@ fn get_json(
         .send()
         .map_err(|_| "Ağ isteği başarısız".to_owned())?;
     if !response.status().is_success() {
+        if response.status().as_u16() == 429 {
+            let retry = response
+                .headers()
+                .get("retry-after")
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| {
+                    value.parse::<u64>().ok().or_else(|| {
+                        chrono::DateTime::parse_from_rfc2822(value)
+                            .ok()
+                            .map(|when| {
+                                (when.with_timezone(&chrono::Utc) - chrono::Utc::now())
+                                    .num_seconds()
+                                    .max(1) as u64
+                            })
+                    })
+                });
+            return Err(format!("HTTP 429:{}", retry.unwrap_or(60)));
+        }
         return Err(format!("HTTP {}", response.status().as_u16()));
     }
     let result = response
@@ -32,7 +50,7 @@ fn get_json(
 }
 
 pub fn lookup_service(client: &Client, name: &str, ip: &str, key: &str) -> Result<Value, String> {
-    match name {
+    let result = match name {
         "rdap" => fetch_rdap(client, ip),
         "network" => fetch_network(client, ip),
         "geolocation" => fetch_geolocation(client, ip),
@@ -41,6 +59,13 @@ pub fn lookup_service(client: &Client, name: &str, ip: &str, key: &str) -> Resul
         "shodan" => fetch_shodan(client, ip, key),
         "greynoise" => fetch_greynoise(client, ip, key),
         _ => Err("Bilinmeyen kaynak".to_owned()),
+    };
+    match result {
+        Err(error) if error.starts_with("HTTP 429:") => Ok(json!({
+            "status": "rate_limited", "source": name,
+            "retry_after_seconds": error["HTTP 429:".len()..].parse::<u64>().unwrap_or(60)
+        })),
+        other => other,
     }
 }
 
